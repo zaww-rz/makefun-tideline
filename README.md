@@ -1,8 +1,8 @@
 # 🌊 TIDELINE — the tide covers what you miss
 
-[![make.fun bounty](https://img.shields.io/badge/make.fun-spot--the--difference-ff8c42)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
-[![CI](https://img.shields.io/github/actions/workflow/status/zaww-rz/makefun-tideline/verify.yml?label=verify)](https://github.com/zaww-rz/makefun-tideline/actions)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![make.fun bounty](https://make.fun/badge/best-spot-the-difference-game-20261216-0400.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
+[![rank](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/zaww-rz/makefun-tideline/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
+[![reward](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/zaww-rz/makefun-tideline/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
 
 **72 scenes · 576 differences · 12 harbors · 14 forgery types** — a spot-the-difference
 game where the water is the timer. The tide rises in both panels at once, tinting and
