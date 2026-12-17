@@ -4,9 +4,12 @@ import { mulberry32 } from './generator.js';
 import { remaining, foundCount, tideSecondsLeft, formatTideClock } from './logic.js';
 
 export const W = 1280, H = 800;
+// Panels leave a 56px centre gutter: the harbor octopus lives there,
+// tentacle up the gap, magnifier over the seam — originality that never
+// covers a difference (its glass is see-through where it overlaps).
 export const PANELS = [
-  { x: 20, y: 124, w: 612, h: 548, label: 'ORIGINAL' },
-  { x: 648, y: 124, w: 612, h: 548, label: 'ALTERED' },
+  { x: 16, y: 124, w: 596, h: 548, label: 'ORIGINAL' },
+  { x: 668, y: 124, w: 596, h: 548, label: 'ALTERED' },
 ];
 export const BUTTONS = {
   bank:    { x: 20,  y: 690, w: 300, h: 58 },
@@ -43,6 +46,7 @@ export function draw(c, run, view) {
     const objects = (i === 1) !== swap ? run.scene.altered : run.scene.objects;
     drawPanel(c, run, view, PANELS[i], objects, i);
   }
+  if (view.screen === 'playing') drawOctopus(c, view.now);
   drawBottom(c, run, view);
   drawFloaters(c, view);
   if (view.screen === 'menu') drawMenu(c, run, view);
@@ -126,6 +130,7 @@ function drawPanel(c, run, view, p, objects, panelIndex) {
   for (const o of sorted) drawObject(c, p, o, view.now);
   drawForeground(c, run, p);
   drawTide(c, run, p, view.now);
+  drawWaveCrest(c, p, panelIndex, view.now);
   // Hint quadrant pulse on both panels.
   if (run.hintQuadrant) {
     const q = run.hintQuadrant, a = 0.16 + 0.13 * Math.sin(view.now / 130);
@@ -136,14 +141,16 @@ function drawPanel(c, run, view, p, objects, panelIndex) {
     c.setLineDash([]);
   }
   // Paired markers: ring + check on BOTH panels for every found forgery.
-  for (const d of run.scene.diffs) if (d.found) drawMarker(c, p.x + d.x * p.w, p.y + d.y * p.h, Math.min(28, Math.max(20, d.r * p.w * 0.38)));
+  for (const d of run.scene.diffs) if (d.found) drawMarker(c, p.x + d.x * p.w, p.y + d.y * p.h, Math.min(30, Math.max(24, d.r * p.w * 0.42)));
   drawParticles(c, view, p, panelIndex);
   c.restore();
-  // Frame + label tab
+  // Frame + label tab on the OUTER top corner, so centre floaters
+  // (COUNTER WENT UP! / BANKED) can never cover ORIGINAL/ALTERED.
   rr(c, p.x, p.y, p.w, p.h, 16); c.strokeStyle = '#ffd166'; c.lineWidth = 3; c.stroke();
-  rr(c, p.x + 14, p.y + 10, 168, 36, 10); c.fillStyle = panelIndex === 0 ? '#14324a' : '#7a1f2b'; c.fill();
+  const tabX = panelIndex === 0 ? p.x + 14 : p.x + p.w - 182;
+  rr(c, tabX, p.y + 10, 168, 36, 10); c.fillStyle = panelIndex === 0 ? '#14324a' : '#7a1f2b'; c.fill();
   c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1.5; c.stroke();
-  text(c, p.label, p.x + 98, p.y + 29, 21, '#ffffff', 'center', 900);
+  text(c, p.label, tabX + 84, p.y + 29, 21, '#ffffff', 'center', 900);
   // Tide gauge on the outer edge
   const gx = panelIndex === 0 ? p.x + p.w - 16 : p.x + 6;
   rr(c, gx, p.y + 56, 10, p.h - 76, 5); c.fillStyle = 'rgba(10,30,45,.55)'; c.fill();
@@ -164,8 +171,8 @@ function drawBackdrop(c, run, p, now) {
   c.fillStyle = halo; c.fillRect(sx - 95, sy - 95, 190, 190);
   c.beginPath(); c.arc(sx, sy, 26, 0, 7); c.fillStyle = t.sun; c.fill();
   // Clouds (few, soft — sky objects must stay comparable)
-  c.fillStyle = 'rgba(255,255,255,.55)';
-  for (let i = 0; i < 4; i++) {
+  c.fillStyle = 'rgba(255,255,255,.45)';
+  for (let i = 0; i < 3; i++) {
     const cx = p.x + rng() * p.w, cy = p.y + 18 + rng() * p.h * 0.20, s = 16 + rng() * 26;
     for (const [dx, dy, r] of [[0, 0, 1], [-0.9, 0.25, 0.7], [0.9, 0.25, 0.75], [0.2, -0.4, 0.8]]) {
       c.beginPath(); c.ellipse(cx + dx * s, cy + dy * s * 0.5, s * r, s * r * 0.45, 0, 0, 7); c.fill();
@@ -176,117 +183,216 @@ function drawBackdrop(c, run, p, now) {
   c.beginPath(); c.moveTo(p.x, p.y + p.h * 0.58);
   for (let i = 0; i <= 8; i++) c.lineTo(p.x + (i / 8) * p.w, p.y + p.h * (0.44 + 0.10 * Math.abs(Math.sin(i * 1.7 + run.sceneIndex))));
   c.lineTo(p.x + p.w, p.y + p.h * 0.58); c.closePath(); c.fill();
-  const lx = p.x + p.w * 0.07, ly = p.y + p.h * 0.30;
-  c.fillStyle = '#f4f1de'; c.fillRect(lx, ly, 20, p.h * 0.28);
+  // Lighthouse: big enough to be a landmark, not a stripe.
+  const lx = p.x + p.w * 0.045, ly = p.y + p.h * 0.24;
+  c.fillStyle = '#f4f1de'; c.fillRect(lx, ly, 32, p.h * 0.34);
   c.fillStyle = '#d1495b';
-  for (let i = 0; i < 3; i++) c.fillRect(lx, ly + 18 + i * 44, 20, 20);
-  c.fillStyle = INK; c.fillRect(lx - 3, ly - 14, 26, 16);
-  c.fillStyle = 'rgba(255,240,170,.35)';
-  c.beginPath(); c.moveTo(lx + 10, ly - 6); c.lineTo(lx + 190, ly + 26 + Math.sin(now / 900) * 12); c.lineTo(lx + 190, ly + 66); c.closePath(); c.fill();
-  // Quay planks (sparse lines — props on top must read first)
-  c.fillStyle = '#9a7852'; c.fillRect(p.x, p.y + p.h * 0.585, p.w, p.h * 0.115);
-  c.strokeStyle = 'rgba(60,40,20,.35)'; c.lineWidth = 2;
-  for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(p.x, p.y + p.h * (0.585 + i * 0.029)); c.lineTo(p.x + p.w, p.y + p.h * (0.585 + i * 0.029)); c.stroke(); }
-  for (let i = 0; i < 8; i++) { c.beginPath(); c.moveTo(p.x + i * p.w / 8, p.y + p.h * 0.585); c.lineTo(p.x + i * p.w / 8 - 14, p.y + p.h * 0.70); c.stroke(); }
-  // Sea: theme hue lifted toward bright teal so hulls/buoys/markers pop
-  // instead of sinking into a dark-blue band.
+  for (let i = 0; i < 3; i++) c.fillRect(lx, ly + 26 + i * 58, 32, 28);
+  c.fillStyle = INK; c.fillRect(lx - 4, ly - 20, 40, 22);
+  c.fillStyle = 'rgba(255,240,170,.28)';
+  c.beginPath(); c.moveTo(lx + 16, ly - 9); c.lineTo(lx + 210, ly + 30 + Math.sin(now / 900) * 12); c.lineTo(lx + 210, ly + 78); c.closePath(); c.fill();
+  // Quay: warm pale stone so the deep-blue tide overlay reads as WATER
+  // swallowing it, not as a tint on brown. Two plank lines only.
+  c.fillStyle = '#c8a878'; c.fillRect(p.x, p.y + p.h * 0.585, p.w, p.h * 0.115);
+  c.strokeStyle = 'rgba(90,64,32,.4)'; c.lineWidth = 2.4;
+  for (const fy of [0.622, 0.662]) { c.beginPath(); c.moveTo(p.x, p.y + p.h * fy); c.lineTo(p.x + p.w, p.y + p.h * fy); c.stroke(); }
+  // Sea: bright lifted teal so hulls, crates and quay stay readable as
+  // coloured objects below the tide line, never dark silhouettes.
   const sea = c.createLinearGradient(0, p.y + p.h * 0.70, 0, p.y + p.h);
-  sea.addColorStop(0, mixWhite(t.sea, 0.42)); sea.addColorStop(1, mixWhite(t.deep, 0.22));
+  sea.addColorStop(0, mixWhite(t.sea, 0.38)); sea.addColorStop(1, mixWhite(t.deep, 0.30));
   c.fillStyle = sea; c.fillRect(p.x, p.y + p.h * 0.70, p.w, p.h * 0.30);
-  // Broad foam-capped wave strokes + sun glitter: bright, chunky, sparse.
-  c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = 3.4; c.lineCap = 'round';
-  for (let i = 0; i < 24; i++) {
-    const wx = p.x + rng() * p.w, wy = p.y + p.h * (0.72 + rng() * 0.26), wl = 26 + rng() * 52;
-    c.beginPath(); c.moveTo(wx, wy); c.quadraticCurveTo(wx + wl / 2, wy - 5, wx + wl, wy); c.stroke();
+  // A few broad wave strokes. No glitter confetti.
+  c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 4; c.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const wx = p.x + rng() * p.w * 0.88, wy = p.y + p.h * (0.73 + rng() * 0.24), wl = 44 + rng() * 60;
+    c.beginPath(); c.moveTo(wx, wy); c.quadraticCurveTo(wx + wl / 2, wy - 7, wx + wl, wy); c.stroke();
   }
   c.lineCap = 'butt';
-  c.fillStyle = 'rgba(70,50,32,.38)';
-  for (let i = 0; i < 5; i++) c.fillRect(p.x + (i / 5 + 0.05) * p.w, p.y + p.h * 0.70, 8, p.h * 0.30);
-  c.fillStyle = 'rgba(255,244,200,.55)';
-  for (let i = 0; i < 34; i++) {
-    const gy = p.y + p.h * (0.72 + rng() * 0.26);
-    c.fillRect(p.x + p.w * (0.70 + rng() * 0.24), gy, 12 + rng() * 34, 4);
-  }
   // ONE bunting string, big flags, hugging the top edge so it never
   // collides with markers or sky objects.
   const bunt = ['#e4572e', '#f2a03d', '#2a9d8f', '#e9c46a', '#d1495b'];
-  const y0 = 0.022, sag = 0.030;
+  const y0 = 0.018, sag = 0.026;
   c.strokeStyle = 'rgba(40,40,50,.5)'; c.lineWidth = 2;
   c.beginPath(); c.moveTo(p.x, p.y + p.h * y0);
   c.quadraticCurveTo(p.x + p.w / 2, p.y + p.h * (y0 + sag * 2), p.x + p.w, p.y + p.h * y0); c.stroke();
-  for (let i = 0; i < 9; i++) {
-    const t = (i + 0.5) / 9, bx = p.x + t * p.w;
+  for (let i = 0; i < 7; i++) {
+    const t = (i + 0.5) / 7, bx = p.x + t * p.w;
     const by = p.y + p.h * (y0 + sag * 2 * 2 * t * (1 - t));
     c.fillStyle = bunt[i % bunt.length];
-    c.beginPath(); c.moveTo(bx - 14, by); c.lineTo(bx + 14, by); c.lineTo(bx, by + 26); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(bx - 19, by); c.lineTo(bx + 19, by); c.lineTo(bx, by + 34); c.closePath(); c.fill();
   }
   if (t.fog > 0) { c.fillStyle = `rgba(230,240,244,${t.fog})`; c.fillRect(p.x, p.y, p.w, p.h); }
 }
 
 function drawForeground(c, run, p) {
-  // Big mooring posts + rope at the frame edges: depth you can study past.
-  for (const fx of [0.005, 0.955]) {
+  // Slim mooring posts at the frame edges: depth you can study past.
+  // (No rope across the quay, no corner crates — both read as noise.)
+  for (const fx of [0.004, 0.962]) {
     const x = p.x + fx * p.w, y0 = p.y + p.h * 0.52;
-    c.fillStyle = '#5a4030'; c.fillRect(x, y0, 26, p.h * 0.48);
-    c.fillStyle = '#6e5138'; c.fillRect(x + 3, y0, 6, p.h * 0.48);
-    c.fillStyle = '#3c2a1e'; c.fillRect(x - 3, y0 - 8, 32, 14);
+    c.fillStyle = '#5a4030'; c.fillRect(x, y0, 20, p.h * 0.48);
+    c.fillStyle = '#6e5138'; c.fillRect(x + 3, y0, 5, p.h * 0.48);
+    c.fillStyle = '#3c2a1e'; c.fillRect(x - 3, y0 - 8, 26, 14);
     c.strokeStyle = '#c9a876'; c.lineWidth = 5;
-    c.beginPath(); c.arc(x + 13, y0 + 34, 15, 0, 7); c.stroke();
+    c.beginPath(); c.arc(x + 10, y0 + 32, 13, 0, 7); c.stroke();
   }
-  c.strokeStyle = 'rgba(70,50,30,.45)'; c.lineWidth = 3;
-  c.beginPath(); c.moveTo(p.x + 16, p.y + p.h * 0.545);
-  c.quadraticCurveTo(p.x + p.w / 2, p.y + p.h * 0.625, p.x + p.w - 16, p.y + p.h * 0.545); c.stroke();
-  // Foreground crates bottom corners (kept small so boats own the water)
-  for (const [fx, s] of [[0.02, 46], [0.915, 52]]) {
-    const x = p.x + fx * p.w, y = p.y + p.h - s - 4;
-    c.fillStyle = '#a87c50'; c.fillRect(x, y, s, s);
-    c.strokeStyle = '#6e5138'; c.lineWidth = 4; c.strokeRect(x + 2, y + 2, s - 4, s - 4);
-    c.beginPath(); c.moveTo(x, y); c.lineTo(x + s, y + s); c.moveTo(x + s, y); c.lineTo(x, y + s); c.stroke();
+}
+
+// One big curling wave crest in the outer bottom corner of each panel,
+// drawn OVER the tide: foreground water with a foam lip. Translucent so
+// anything behind it stays faintly visible.
+function drawWaveCrest(c, p, panelIndex, now) {
+  const dir = panelIndex === 0 ? 1 : -1; // curls inward from outer corner
+  const bx = panelIndex === 0 ? p.x : p.x + p.w;
+  const by = p.y + p.h;
+  const bob = Math.sin(now / 800 + panelIndex * 2) * 3;
+  c.save();
+  c.translate(bx, by + bob); c.scale(dir, 1);
+  const g = c.createLinearGradient(0, -120, 0, 0);
+  g.addColorStop(0, 'rgba(45,190,218,.88)'); g.addColorStop(1, 'rgba(16,110,160,.88)');
+  c.fillStyle = g;
+  c.beginPath();
+  c.moveTo(0, 0); c.lineTo(0, -58);
+  c.quadraticCurveTo(4, -116, 64, -124);          // rising face
+  c.quadraticCurveTo(134, -130, 166, -80);        // crest shoulder
+  c.quadraticCurveTo(116, -92, 94, -62);          // curl undercut
+  c.quadraticCurveTo(132, -38, 202, -16);         // foam run-out
+  c.lineTo(216, 0); c.closePath(); c.fill();
+  // Bright face highlight so the crest reads as water, not shadow.
+  c.strokeStyle = 'rgba(160,235,255,.55)'; c.lineWidth = 7; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(16, -34); c.quadraticCurveTo(30, -88, 78, -104); c.stroke();
+  c.lineCap = 'butt';
+  // Foam lip: a white stroke along the crest + small scallops, not balloons.
+  c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 8; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(2, -62);
+  c.quadraticCurveTo(8, -114, 64, -122);
+  c.quadraticCurveTo(132, -128, 164, -82); c.stroke();
+  c.lineCap = 'butt';
+  c.fillStyle = 'rgba(255,255,255,.95)';
+  for (const [fx, fy, r] of [[26, -100, 9], [62, -118, 10], [100, -116, 9], [136, -102, 8], [160, -80, 7]]) {
+    c.beginPath(); c.arc(fx, fy, r, 0, 7); c.fill();
   }
+  c.fillStyle = 'rgba(255,255,255,.7)';
+  for (const [fx, fy, r] of [[158, -30, 6], [190, -18, 5.5], [132, -20, 5]]) {
+    c.beginPath(); c.arc(fx, fy, r, 0, 7); c.fill();
+  }
+  c.restore();
+}
+
+// The harbor octopus: head peeking at the bottom of the centre gutter,
+// one tentacle rising up the gap holding a magnifier over the seam.
+// Original mascot, identical every frame, covers no panel content.
+function drawOctopus(c, now) {
+  const sway = Math.sin(now / 900) * 3;
+  const skin = '#8e44ad', skinDark = '#6c3483', sucker = '#d2b4de';
+  // Tentacle: thick S-curve up the gutter to the magnifier handle.
+  c.lineCap = 'round';
+  c.strokeStyle = skinDark; c.lineWidth = 27;
+  c.beginPath(); c.moveTo(640, 656);
+  c.bezierCurveTo(618 + sway, 600, 662 - sway, 556, 640 + sway, 512);
+  c.stroke();
+  c.strokeStyle = skin; c.lineWidth = 21;
+  c.beginPath(); c.moveTo(640, 656);
+  c.bezierCurveTo(618 + sway, 600, 662 - sway, 556, 640 + sway, 512);
+  c.stroke();
+  // Suckers along the tentacle.
+  c.fillStyle = sucker;
+  for (const [sx, sy] of [[633, 626], [628, 596], [640, 568], [650, 542], [643, 520]]) {
+    c.beginPath(); c.arc(sx + sway * 0.5, sy, 4.6, 0, 7); c.fill();
+  }
+  // Magnifier: brass ring, see-through glass, handle into the tentacle tip.
+  const mx = 640 + sway, my = 462;
+  c.strokeStyle = '#7a4a00'; c.lineWidth = 11;
+  c.beginPath(); c.moveTo(mx, my + 34); c.lineTo(mx, my + 58); c.stroke();
+  c.beginPath(); c.arc(mx, my, 37, 0, 7);
+  c.fillStyle = 'rgba(190,235,255,.20)'; c.fill();
+  c.strokeStyle = '#b8860b'; c.lineWidth = 9; c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 5;
+  c.beginPath(); c.arc(mx, my, 27, -2.4, -1.5); c.stroke();
+  // Head dome peeking over the bottom edge, eyes up at the panels.
+  c.fillStyle = skin;
+  c.beginPath(); c.arc(640, 676, 34, Math.PI, 0); c.lineTo(674, 690); c.lineTo(606, 690); c.closePath(); c.fill();
+  c.strokeStyle = skinDark; c.lineWidth = 3; c.stroke();
+  for (const ex of [626, 654]) {
+    c.beginPath(); c.arc(ex, 660, 8.5, 0, 7); c.fillStyle = '#ffffff'; c.fill();
+    c.beginPath(); c.arc(ex + sway * 0.4, 657, 4, 0, 7); c.fillStyle = INK; c.fill();
+  }
+  c.strokeStyle = skinDark; c.lineWidth = 3;
+  c.beginPath(); c.arc(640, 672, 7, 0.15 * Math.PI, 0.85 * Math.PI); c.stroke();
+  c.fillStyle = 'rgba(255,150,180,.55)';
+  for (const cx2 of [614, 666]) { c.beginPath(); c.arc(cx2, 670, 6, 0, 7); c.fill(); }
+  c.lineCap = 'butt';
 }
 
 function drawTide(c, run, p, now) {
   const tideY = p.y + p.h * (1 - run.tide);
-  // Submerged tint over EVERYTHING below the line — differences drown visibly.
+  const wave = x => tideY + Math.sin(x / 52 + now / 420) * 5 + Math.sin(x / 23 - now / 300) * 2;
+  // Clear-water overlay over EVERYTHING below the line: a light blue tint
+  // (foam + bubbles sell "submerged") that leaves quay, crates and hulls
+  // bright, coloured and readable even shrunk — drowned, not silhouetted.
   const g = c.createLinearGradient(0, tideY, 0, p.y + p.h);
-  g.addColorStop(0, 'rgba(90,205,235,.15)'); g.addColorStop(1, 'rgba(16,105,160,.30)');
+  g.addColorStop(0, 'rgba(70,175,220,.16)');
+  g.addColorStop(0.45, 'rgba(35,135,195,.24)');
+  g.addColorStop(1, 'rgba(12,95,165,.34)');
   c.fillStyle = g;
-  c.beginPath(); c.moveTo(p.x, tideY);
-  for (let x = 0; x <= p.w; x += 16) c.lineTo(p.x + x, tideY + Math.sin(x / 46 + now / 420) * 4);
+  c.beginPath(); c.moveTo(p.x, wave(0));
+  for (let x = 0; x <= p.w; x += 14) c.lineTo(p.x + x, wave(x));
   c.lineTo(p.x + p.w, p.y + p.h); c.lineTo(p.x, p.y + p.h); c.closePath(); c.fill();
-  // Foam line (fat, with a second broken foam row under it)
-  c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 6; c.beginPath();
-  for (let x = 0; x <= p.w; x += 12) {
-    const y = tideY + Math.sin(x / 46 + now / 420) * 4;
-    x === 0 ? c.moveTo(p.x + x, y) : c.lineTo(p.x + x, y);
+  // Refraction streaks + rising bubbles under the surface (deterministic
+  // per scene, so both panels drown identically).
+  const rng = mulberry32(run.sceneIndex * 97 + 13);
+  c.strokeStyle = 'rgba(170,230,255,.28)'; c.lineWidth = 3; c.lineCap = 'round';
+  for (let i = 0; i < 10; i++) {
+    const sx = p.x + rng() * p.w * 0.9, sy = tideY + 26 + rng() * Math.max(10, (p.y + p.h - tideY - 40));
+    if (sy > p.y + p.h - 12) continue;
+    c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(sx + 26, sy - 4, sx + 52, sy); c.stroke();
   }
+  c.lineCap = 'butt';
+  c.strokeStyle = 'rgba(220,245,255,.65)'; c.lineWidth = 1.8;
+  for (let i = 0; i < 16; i++) {
+    const bx = p.x + rng() * p.w, by = tideY + 18 + rng() * Math.max(10, (p.y + p.h - tideY - 30));
+    if (by > p.y + p.h - 8) continue;
+    c.beginPath(); c.arc(bx, by, 2.6 + rng() * 3.6, 0, 7); c.stroke();
+  }
+  // Foam crest band: fat scalloped white lip riding the wave, cutting
+  // across buildings and props — the line you cannot miss.
+  c.fillStyle = 'rgba(255,255,255,.92)';
+  for (let x = 6; x < p.w; x += 21) {
+    c.beginPath(); c.arc(p.x + x, wave(x) + 2, 6.5 + 2.5 * Math.sin(x / 70 + now / 500), 0, 7); c.fill();
+  }
+  c.strokeStyle = '#ffffff'; c.lineWidth = 5; c.beginPath();
+  for (let x = 0; x <= p.w; x += 12) x === 0 ? c.moveTo(p.x + x, wave(x) - 4) : c.lineTo(p.x + x, wave(x) - 4);
   c.stroke();
-  c.fillStyle = 'rgba(255,255,255,.8)';
-  const rng = mulberry32(Math.floor(now / 500) + run.sceneIndex);
-  for (let i = 0; i < 22; i++) { c.beginPath(); c.arc(p.x + rng() * p.w, tideY + 4 + rng() * 16, 2 + rng() * 4, 0, 7); c.fill(); }
-  // Label riding the waterline
-  rr(c, p.x + p.w / 2 - 98, tideY - 38, 196, 34, 10);
-  c.fillStyle = 'rgba(8,44,74,.92)'; c.fill();
-  c.strokeStyle = '#7fd4f2'; c.lineWidth = 2.4; c.stroke();
-  text(c, '🌊 TIDE RISING', p.x + p.w / 2, tideY - 20, 21, '#bfeaff', 'center', 900);
+  // Label ON the waterline, no pill: outlined text hugging the foam.
+  c.save();
+  c.font = '900 19px "Trebuchet MS", Verdana, sans-serif';
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.lineWidth = 5; c.strokeStyle = 'rgba(4,42,72,.9)'; c.lineJoin = 'round';
+  const label = '▲ TIDE RISING ▲';
+  c.strokeText(label, p.x + p.w / 2, tideY - 17);
+  c.fillStyle = '#d8f4ff'; c.fillText(label, p.x + p.w / 2, tideY - 17);
+  c.restore();
 }
 
 function drawMarker(c, x, y, r) {
-  // Slim white halo under a green ring + small check: the marker pops
-  // off any scene colour, but the forgery inside it stays VISIBLE —
-  // the ring frames the evidence instead of covering it.
-  c.save();
-  c.shadowColor = 'rgba(255,255,255,.9)'; c.shadowBlur = 6;
+  // BIG satisfying marker, paired on both panels: dark halo + thick white
+  // ring + thick green ring so it never melts into foam or waves, a faint
+  // green wash inside, and a large check BADGE on the upper-right rim —
+  // the forgery inside the ring stays visible, never stamped over.
   c.beginPath(); c.arc(x, y, r, 0, 7);
-  c.strokeStyle = '#ffffff'; c.lineWidth = 9; c.stroke();
-  c.restore();
+  c.fillStyle = 'rgba(0,200,83,.15)'; c.fill();
   c.beginPath(); c.arc(x, y, r, 0, 7);
-  c.strokeStyle = '#00c853'; c.lineWidth = 5; c.stroke();
+  c.strokeStyle = 'rgba(3,42,32,.60)'; c.lineWidth = 14; c.stroke();
+  c.beginPath(); c.arc(x, y, r, 0, 7);
+  c.strokeStyle = '#ffffff'; c.lineWidth = 11; c.stroke();
+  c.beginPath(); c.arc(x, y, r, 0, 7);
+  c.strokeStyle = '#00c853'; c.lineWidth = 6.5; c.stroke();
+  const bx = x + r * 0.74, by = y - r * 0.74;
+  c.beginPath(); c.arc(bx, by, 15, 0, 7);
+  c.fillStyle = '#00c853'; c.fill();
+  c.strokeStyle = '#ffffff'; c.lineWidth = 3.6; c.stroke();
   c.lineCap = 'round'; c.lineJoin = 'round';
-  c.strokeStyle = '#ffffff'; c.lineWidth = 9;
-  c.beginPath(); c.moveTo(x - r * 0.34, y + r * 0.04); c.lineTo(x - r * 0.10, y + r * 0.28); c.lineTo(x + r * 0.38, y - r * 0.30); c.stroke();
-  c.strokeStyle = '#00c853'; c.lineWidth = 5.2;
-  c.beginPath(); c.moveTo(x - r * 0.34, y + r * 0.04); c.lineTo(x - r * 0.10, y + r * 0.28); c.lineTo(x + r * 0.38, y - r * 0.30); c.stroke();
+  c.strokeStyle = '#ffffff'; c.lineWidth = 5;
+  c.beginPath(); c.moveTo(bx - 7, by + 0.6); c.lineTo(bx - 2.2, by + 5.4); c.lineTo(bx + 7.6, by - 5.8); c.stroke();
   c.lineCap = 'butt'; c.lineJoin = 'miter';
 }
 
@@ -315,31 +421,34 @@ function drawObject(c, p, o, now) {
     c.moveTo(w * 0.45, h * 0.35); c.lineTo(w * 0.68, h * 0.5); c.stroke();
   }
   if (o.lit) {
-    const gl = c.createRadialGradient(w * 0.82, h * 0.18, 1, w * 0.82, h * 0.18, Math.max(w, h) * 0.38);
-    gl.addColorStop(0, 'rgba(255,220,120,.55)'); gl.addColorStop(1, 'transparent');
+    const gl = c.createRadialGradient(w * 0.82, h * 0.18, 1, w * 0.82, h * 0.18, Math.max(w, h) * 0.34);
+    gl.addColorStop(0, 'rgba(255,220,120,.32)'); gl.addColorStop(1, 'transparent');
     c.fillStyle = gl; c.fillRect(-w * 0.4, -h * 0.5, w * 1.8, h * 1.6);
     c.beginPath(); c.arc(w * 0.82, h * 0.18, 4.5, 0, 7); c.fillStyle = '#ffe9a8'; c.fill();
   }
-  // Count pips ONLY on kinds that naturally carry them (crate/barrel/
-  // buoy/boat/house — the generator steers 'count' forgeries there).
-  // No tiny text tag anywhere: lettering lives on the four big signs.
-  if (['crate', 'barrel', 'buoy', 'boat', 'house'].includes(o.kind)) {
+  // Count rivets ONLY on crate/barrel/buoy (generator steers 'count'
+  // there): BIG brass studs in a centred row — countable evidence, not
+  // pip noise sprinkled over houses and boats.
+  if (['crate', 'barrel', 'buoy'].includes(o.kind)) {
+    const spacing = 15, x0 = w / 2 - (o.count - 1) * spacing / 2;
     for (let i = 0; i < o.count; i++) {
-      c.beginPath(); c.arc(9 + i * 11.5, h - 8, 3.9, 0, 7);
-      c.fillStyle = PAPER; c.fill();
-      c.strokeStyle = 'rgba(16,34,46,.85)'; c.lineWidth = 1.6; c.stroke();
+      c.beginPath(); c.arc(x0 + i * spacing, h - 11, 5.4, 0, 7);
+      c.fillStyle = '#ffd166'; c.fill();
+      c.strokeStyle = 'rgba(16,34,46,.9)'; c.lineWidth = 2; c.stroke();
     }
   }
   c.restore();
 }
 function drawPattern(c, o, w, h) {
+  // Pattern ONLY on solid-bodied kinds (generator steers 'pattern'
+  // there), drawn LARGE-scale: wide stripes vs big dots vs thick bands
+  // read as design, not as texture noise over every silhouette.
+  if (!['house', 'boat', 'crate', 'barrel', 'buoy', 'sign', 'awning', 'sail'].includes(o.kind)) return;
   c.save(); c.beginPath(); c.rect(0, 0, w, h); c.clip();
-  // Whisper-quiet pattern: still comparable side-by-side (stripes vs dots
-  // vs bands) without striping every silhouette into noise.
-  c.fillStyle = 'rgba(255,255,255,.17)'; c.strokeStyle = 'rgba(255,255,255,.20)';
-  if (o.pattern === 0) { for (let i = -2; i < 8; i++) { c.save(); c.translate(i * 22, 0); c.rotate(0.5); c.fillRect(0, -h, 7, h * 3); c.restore(); } }
-  else if (o.pattern === 1) { for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { c.beginPath(); c.arc(9 + i * (w / 3.6), 9 + j * (h / 2.8), 3.4, 0, 7); c.fill(); } }
-  else { c.lineWidth = 4; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(0, (i + 0.5) * h / 3); c.lineTo(w, (i + 0.5) * h / 3); c.stroke(); } }
+  c.fillStyle = 'rgba(255,255,255,.16)'; c.strokeStyle = 'rgba(255,255,255,.20)';
+  if (o.pattern === 0) { for (let i = -2; i < 6; i++) { c.save(); c.translate(i * 38, 0); c.rotate(0.5); c.fillRect(0, -h, 13, h * 3); c.restore(); } }
+  else if (o.pattern === 1) { for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { c.beginPath(); c.arc(w * (0.22 + i * 0.28), h * (0.30 + j * 0.40), 6.5, 0, 7); c.fill(); } }
+  else { c.lineWidth = 8; for (let i = 0; i < 2; i++) { c.beginPath(); c.moveTo(0, (i + 0.5) * h / 2); c.lineTo(w, (i + 0.5) * h / 2); c.stroke(); } }
   c.restore();
 }
 const OBJECT_DRAW = {
@@ -373,8 +482,8 @@ const OBJECT_DRAW = {
     const bob = Math.sin(now / 700 + o.seed) * 2;
     c.translate(0, bob);
     // Foam wake + soft hull reflection anchor the boat in bright water.
-    c.fillStyle = 'rgba(255,255,255,.75)';
-    for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(w * (0.14 + i * 0.18), h * 0.97, w * 0.09, 4, 0, 0, 7); c.fill(); }
+    c.fillStyle = 'rgba(255,255,255,.7)';
+    for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(w * (0.22 + i * 0.28), h * 0.97, w * 0.11, 4.5, 0, 0, 7); c.fill(); }
     c.fillStyle = o.color; c.globalAlpha = 0.28;
     c.beginPath(); c.ellipse(w / 2, h * 1.0, w * 0.36, 6, 0, 0, 7); c.fill();
     c.globalAlpha = 1;
@@ -445,7 +554,13 @@ const OBJECT_DRAW = {
     rr(c, 0, 0, w, h, 8); c.fillStyle = o.color; c.fill();
     c.strokeStyle = '#ffffff'; c.lineWidth = 3.4; c.stroke();
     c.save(); c.translate(w / 2, 0); c.scale(o.flip, 1); // un-mirror the lettering
-    text(c, o.label, 0, h * 0.52, Math.min(30, w / Math.max(3.2, o.label.length * 0.66)), '#ffffff', 'center', 900);
+    // Fit-to-board lettering: measure, then shrink until the WHOLE word
+    // sits inside the board with margin (HARBOR never clips to HARBO).
+    let size = Math.min(32, h * 0.62);
+    c.font = `900 ${size}px "Trebuchet MS", Verdana, sans-serif`;
+    const tw = c.measureText(o.label).width;
+    if (tw > w - 14) size = Math.floor(size * (w - 14) / tw);
+    text(c, o.label, 0, h * 0.52, size, '#ffffff', 'center', 900);
     c.restore();
   },
   fishsign(c, o, w, h) {
@@ -486,12 +601,12 @@ const OBJECT_DRAW = {
     }
   },
   net(c, o, w, h) {
-    c.strokeStyle = 'rgba(240,230,200,.55)'; c.lineWidth = 1.8;
-    for (let i = 0; i <= 5; i++) { c.beginPath(); c.moveTo(i * w / 5, 0); c.quadraticCurveTo(i * w / 5 + 6, h / 2, i * w / 5, h); c.stroke(); }
-    for (let j = 0; j <= 4; j++) { c.beginPath(); c.moveTo(0, j * h / 4); c.quadraticCurveTo(w / 2, j * h / 4 + 7, w, j * h / 4); c.stroke(); }
+    c.strokeStyle = 'rgba(240,230,200,.5)'; c.lineWidth = 2.2;
+    for (let i = 0; i <= 3; i++) { c.beginPath(); c.moveTo(i * w / 3, 0); c.quadraticCurveTo(i * w / 3 + 7, h / 2, i * w / 3, h); c.stroke(); }
+    for (let j = 0; j <= 2; j++) { c.beginPath(); c.moveTo(0, j * h / 2); c.quadraticCurveTo(w / 2, j * h / 2 + 8, w, j * h / 2); c.stroke(); }
     c.fillStyle = o.color;
-    for (let i = 0; i <= 5; i++) { c.beginPath(); c.arc(i * w / 5, 2, 3.6, 0, 7); c.fill(); }
-    c.fillStyle = o.color2; c.beginPath(); c.ellipse(w * 0.62, h * 0.62, 7, 4.4, 0.5, 0, 7); c.fill();
+    for (let i = 0; i <= 3; i++) { c.beginPath(); c.arc(i * w / 3, 2, 5, 0, 7); c.fill(); }
+    c.fillStyle = o.color2; c.beginPath(); c.ellipse(w * 0.62, h * 0.62, 10, 6.4, 0.5, 0, 7); c.fill();
   },
   clock(c, o, w, h) {
     c.beginPath(); c.arc(w / 2, h / 2, w * 0.46, 0, 7); c.fillStyle = PAPER; c.fill();

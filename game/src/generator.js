@@ -50,42 +50,42 @@ export function generateScene(sceneIndex) {
     objects.push(o); return o;
   };
 
-  // Sky band: fewer, BIGGER gulls, flags and distant sails — shapes a judge
-  // can compare at a glance instead of confetti.
-  for (let i = 0; i < 5; i++) add('gull', 0.06 + rng() * 0.86, 0.05 + rng() * 0.14, 0.07, 0.045);
-  for (let i = 0; i < 5; i++) add('flag', 0.05 + i * 0.19 + rng() * 0.04, 0.09 + (i % 2) * 0.05 + rng() * 0.03, 0.065, 0.09);
-  for (let i = 0; i < 2; i++) add('sail', 0.12 + rng() * 0.72, 0.19 + rng() * 0.05, 0.08, 0.13);
+  // Sky band: BIG gulls, flags and distant sails — shapes a judge can
+  // compare at a glance instead of confetti. Fewer, larger, spaced.
+  for (let i = 0; i < 4; i++) add('gull', 0.06 + rng() * 0.82, 0.04 + rng() * 0.13, 0.10, 0.06);
+  for (let i = 0; i < 5; i++) add('flag', 0.05 + i * 0.19 + rng() * 0.03, 0.08 + (i % 2) * 0.05 + rng() * 0.03, 0.085, 0.12);
+  for (let i = 0; i < 2; i++) add('sail', 0.12 + rng() * 0.68, 0.18 + rng() * 0.05, 0.105, 0.16);
 
-  // Rooftop / building band: varied silhouettes (width follows the slot so
-  // neighbours never merge, height swings hard), at most FOUR big signs.
+  // Rooftop / building band: tall varied silhouettes filling the skyline
+  // (width follows the slot so neighbours never merge), FOUR big signs.
   const houses = 5 + Math.floor(rng() * 2);
   const slot = 0.94 / houses;
   for (let i = 0; i < houses; i++) {
-    const hx = 0.03 + i * slot + rng() * 0.012;
-    const hw = slot * (0.80 + rng() * 0.16), hh = 0.25 + rng() * 0.17;
+    const hx = 0.03 + i * slot + rng() * 0.008;
+    const hw = slot * (0.86 + rng() * 0.12), hh = 0.31 + rng() * 0.15;
     const hy = 0.58 - hh;
     add('house', hx, hy, hw, hh, { color: theme.walls[i % theme.walls.length], color2: theme.roofs[i % theme.roofs.length], count: 3 + Math.floor(rng() * 4) });
-    add('chimney', hx + hw * (0.15 + rng() * 0.6), hy - 0.055, 0.04, 0.07);
-    if (i < SIGN_LABELS.length) add('sign', hx + hw * 0.03, hy + hh * 0.30, hw * 0.94, hh * 0.22, { label: SIGN_LABELS[i] });
-    if (rng() < 0.4) add('awning', hx + hw * 0.10, hy + hh * 0.56, hw * 0.80, 0.045);
-    if (rng() < 0.35) add('clock', hx + hw * 0.62, hy + hh * 0.52, 0.06, 0.06);
-    if (rng() < 0.5) add('lantern', hx + hw * (rng() < 0.5 ? 0.04 : 0.86), hy + hh * 0.60, 0.045, 0.07);
+    add('chimney', hx + hw * (0.15 + rng() * 0.6), hy - 0.065, 0.05, 0.085);
+    if (i < SIGN_LABELS.length) add('sign', hx + hw * 0.02, hy + hh * 0.28, hw * 0.96, hh * 0.24, { label: SIGN_LABELS[i] });
+    if (rng() < 0.4) add('awning', hx + hw * 0.08, hy + hh * 0.56, hw * 0.84, 0.055);
+    if (rng() < 0.35) add('clock', hx + hw * 0.60, hy + hh * 0.52, 0.075, 0.075);
+    if (rng() < 0.5) add('lantern', hx + hw * (rng() < 0.5 ? 0.02 : 0.84), hy + hh * 0.60, 0.055, 0.085);
   }
 
-  // Quay band: fewer, larger props with air between them.
-  for (let i = 0; i < 4; i++) add('lamp', 0.07 + i * 0.28 + rng() * 0.08, 0.48 + rng() * 0.04, 0.05, 0.16);
-  for (let i = 0; i < 6; i++) add(rng() < 0.55 ? 'crate' : 'barrel', 0.04 + rng() * 0.86, 0.59 + rng() * 0.05, 0.075, 0.08);
-  for (let i = 0; i < 2; i++) add('net', 0.10 + rng() * 0.76, 0.56 + rng() * 0.04, 0.12, 0.10);
-  for (let i = 0; i < 3; i++) add('post', 0.06 + i * 0.38 + rng() * 0.08, 0.60, 0.04, 0.13);
-  for (let i = 0; i < 2; i++) add('lifering', 0.12 + rng() * 0.74, 0.56 + rng() * 0.05, 0.07, 0.07);
-  for (let i = 0; i < 2; i++) add('fishsign', 0.12 + rng() * 0.66, 0.51 + rng() * 0.04, 0.13, 0.07);
+  // Quay band: chunky props with air between them — readable at 50%.
+  for (let i = 0; i < 4; i++) add('lamp', 0.07 + i * 0.28 + rng() * 0.06, 0.46 + rng() * 0.03, 0.065, 0.19);
+  for (let i = 0; i < 6; i++) add(rng() < 0.55 ? 'crate' : 'barrel', 0.03 + rng() * 0.84, 0.585 + rng() * 0.04, 0.095, 0.10);
+  for (let i = 0; i < 2; i++) add('net', 0.10 + rng() * 0.72, 0.555 + rng() * 0.03, 0.145, 0.115);
+  for (let i = 0; i < 3; i++) add('post', 0.06 + i * 0.38 + rng() * 0.06, 0.59, 0.05, 0.15);
+  for (let i = 0; i < 2; i++) add('lifering', 0.12 + rng() * 0.70, 0.555 + rng() * 0.04, 0.085, 0.085);
+  for (let i = 0; i < 2; i++) add('fishsign', 0.12 + rng() * 0.62, 0.50 + rng() * 0.03, 0.165, 0.09);
 
-  // Water band: THREE big bright boats (~1.6x) own the band; buoys read as
+  // Water band: THREE big bright boats own the band; buoys read as
   // chunky markers, not specks. The tide hunts these first.
-  for (let i = 0; i < 3; i++) add('boat', 0.035 + i * 0.33 + rng() * 0.03, 0.72 + (i % 2) * 0.08 + rng() * 0.02, 0.24, 0.16,
+  for (let i = 0; i < 3; i++) add('boat', 0.025 + i * 0.33 + rng() * 0.02, 0.70 + (i % 2) * 0.075 + rng() * 0.015, 0.275, 0.185,
     { color: BOAT_COLORS[(i + Math.floor(rng() * 2)) % BOAT_COLORS.length] });
-  for (let i = 0; i < 5; i++) add('buoy', 0.05 + rng() * 0.88, 0.72 + rng() * 0.20, 0.055, 0.07);
-  for (let i = 0; i < 2; i++) add('barrel', 0.08 + rng() * 0.8, 0.88 + rng() * 0.04, 0.06, 0.065);
+  for (let i = 0; i < 5; i++) add('buoy', 0.05 + rng() * 0.85, 0.72 + rng() * 0.18, 0.072, 0.092);
+  for (let i = 0; i < 2; i++) add('barrel', 0.08 + rng() * 0.78, 0.87 + rng() * 0.03, 0.075, 0.082);
 
   // Pick 8 forgery targets: spaced apart, off the edges, mixed heights so
   // some drown early and some stay dry — the core tide decision.
@@ -109,18 +109,22 @@ export function generateScene(sceneIndex) {
   }
 
   // Constrained forgeries are only fair where their evidence is drawn:
-  // 'label' on a big shop sign (the only lettering), 'count' on a kind
-  // that carries count pips. Steer each onto a suitable chosen object,
+  // 'label' on a big shop sign (the only lettering), 'count' on the three
+  // kinds that carry big countable rivets (crate/barrel/buoy — houses and
+  // boats stay clean, no pip noise), 'pattern' on a solid-bodied kind
+  // (never a gull or a net). Steer each onto a suitable chosen object,
   // or swap it for an unused unconstrained type.
-  const COUNTABLE = ['crate', 'barrel', 'buoy', 'boat', 'house'];
+  const COUNTABLE = ['crate', 'barrel', 'buoy'];
+  const PATTERNABLE = ['house', 'boat', 'crate', 'barrel', 'buoy', 'sign', 'awning', 'sail'];
   const fits = (type, kind) => type === 'label' ? kind === 'sign'
-    : type === 'count' ? COUNTABLE.includes(kind) : true;
-  for (const constrained of ['label', 'count']) {
+    : type === 'count' ? COUNTABLE.includes(kind)
+    : type === 'pattern' ? PATTERNABLE.includes(kind) : true;
+  for (const constrained of ['label', 'count', 'pattern']) {
     const at = types.slice(0, DIFFS_PER_SCENE).indexOf(constrained);
     if (at < 0 || !chosen[at] || fits(constrained, chosen[at].obj.kind)) continue;
     const swapAt = chosen.findIndex((c, j) => j !== at && fits(constrained, c.obj.kind) && fits(types[j], chosen[at].obj.kind));
     if (swapAt >= 0) [types[at], types[swapAt]] = [types[swapAt], types[at]];
-    else types[at] = types.slice(DIFFS_PER_SCENE).find(t => t !== 'label' && t !== 'count');
+    else types[at] = types.slice(DIFFS_PER_SCENE).find(t => !['label', 'count', 'pattern'].includes(t));
   }
 
   const altered = objects.map(o => ({ ...o }));
@@ -176,7 +180,8 @@ export function makeSurgeDiff(scene, rng) {
   const o = cands[Math.floor(rng() * cands.length)];
   let type = FORGERY_TYPES[Math.floor(rng() * FORGERY_TYPES.length)];
   if (type === 'label' && o.kind !== 'sign') type = 'crack'; // lettering lives only on big signs
-  if (type === 'count' && !['crate', 'barrel', 'buoy', 'boat', 'house'].includes(o.kind)) type = 'crack'; // pips likewise
+  if (type === 'count' && !['crate', 'barrel', 'buoy'].includes(o.kind)) type = 'crack'; // rivets likewise
+  if (type === 'pattern' && !['house', 'boat', 'crate', 'barrel', 'buoy', 'sign', 'awning', 'sail'].includes(o.kind)) type = 'crack';
   const target = scene.altered.find(a => a.id === o.id);
   const diff = { index: scene.diffs.length, type, objectId: o.id, x: o.x + o.w / 2, y: o.y + o.h / 2, r: Math.max(o.w, o.h) * 0.72 + 0.018, found: false, surge: true };
   applyForgery(target, type, rng, scene.altered, diff);

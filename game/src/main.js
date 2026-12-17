@@ -129,27 +129,32 @@ function stageShot(name) {
   view.screen = 'playing';
   const find = n => run.scene.diffs.slice(0, n).forEach(d => { d.found = true; });
   if (name === 'cover') {
-    find(5); run.banked = 1200; run.unbanked = 1500; run.multiplier = 4; run.streak = 6; run.tide = 0.45;
-    floater('COUNTER WENT UP!', 640, 196, '#ff5d5d', 32, true);
-    const d = run.scene.diffs[4];
-    floater('+400', PANELS[1].x + d.x * PANELS[1].w, PANELS[1].y + d.y * PANELS[1].h - 46, '#06d6a0', 32, true);
-    for (let i = 0; i < 34; i++) {
-      const a = i / 34 * Math.PI * 2;
-      view.particles.push({ x: d.x + Math.cos(a) * 0.05, y: d.y + Math.sin(a) * 0.05, vx: 0, vy: 0, life: 0.95, size: 4.5, color: i % 2 ? '#ffd166' : '#06d6a0', panel: -1 });
+    // Found set excludes the label forgery so no marker sits on shop-sign
+    // lettering in the cover (signs must read whole at a glance).
+    const picked = run.scene.diffs.filter(d => d.type !== 'label').slice(0, 5);
+    picked.forEach(d => { d.found = true; });
+    run.banked = 1200; run.unbanked = 1500; run.multiplier = 4; run.streak = 6; run.tide = 0.45;
+    // Causal banner small and high, over the seam sky — never mid-scene.
+    floater('COUNTER WENT UP!', 640, 152, '#ff5d5d', 26, true);
+    const d = picked[1];
+    floater('+400', PANELS[1].x + d.x * PANELS[1].w, PANELS[1].y + d.y * PANELS[1].h - 54, '#06d6a0', 25, true);
+    for (let i = 0; i < 22; i++) {
+      const a = i / 22 * Math.PI * 2;
+      view.particles.push({ x: d.x + Math.cos(a) * 0.045, y: d.y + Math.sin(a) * 0.045, vx: 0, vy: 0, life: 0.95, size: 4.5, color: i % 2 ? '#ffd166' : '#06d6a0', panel: -1 });
     }
-    // Debris the surge washed in, riding the foam line.
-    for (let i = 0; i < 16; i++) view.particles.push({ x: 0.08 + i * 0.055, y: 0.545 + (i % 3) * 0.012, vx: 0, vy: 0, life: 1, size: 5, color: i % 2 ? '#c9a876' : '#ffffff', panel: -1 });
+    // A few big debris chunks the surge washed in, riding the foam line.
+    for (let i = 0; i < 7; i++) view.particles.push({ x: 0.12 + i * 0.13, y: 0.545 + (i % 2) * 0.014, vx: 0, vy: 0, life: 1, size: 7, color: i % 2 ? '#c9a876' : '#ffffff', panel: -1 });
   } else if (name === 'hint') {
     find(3); run.banked = 800; run.unbanked = 600; run.multiplier = 2; run.tide = 0.34; run.hintsUsed = 1;
     const d = run.scene.diffs[5];
     run.hintQuadrant = { qx: d.x < 0.5 ? 0 : 1, qy: d.y < 0.5 ? 0 : 1, diff: d }; run.hintTimer = 99;
-    floater('🔍 HINT −300 UNBANKED — WATCH THE QUADRANT', 640, 208, '#ffd166', 32, true);
+    floater('🔍 HINT −300 UNBANKED — WATCH THE QUADRANT', 640, 156, '#ffd166', 27, true);
   } else if (name === 'bank') {
     find(4); run.banked = 2700; run.unbanked = 0; run.multiplier = 1; run.tide = 0.38;
-    floater('🏦 BANKED +1500', 640, 208, '#06d6a0', 42, true);
-    floater('COUNTER WENT UP!', 640, 262, '#ff5d5d', 28, true);
-    for (let i = 0; i < 46; i++) {
-      const a = i / 46 * Math.PI * 2;
+    floater('🏦 BANKED +1500', 640, 158, '#06d6a0', 36, true);
+    floater('COUNTER WENT UP!', 640, 204, '#ff5d5d', 25, true);
+    for (let i = 0; i < 26; i++) {
+      const a = i / 26 * Math.PI * 2;
       view.particles.push({ x: 0.5 + Math.cos(a) * (0.06 + (i % 5) * 0.03), y: 0.42 + Math.sin(a) * (0.05 + (i % 4) * 0.025), vx: 0, vy: 0, life: 0.95, size: 5, color: i % 3 ? '#ffd166' : '#06d6a0', panel: -1 });
     }
   } else if (name === 'map') {
@@ -169,8 +174,8 @@ function frame(now) {
       for (const ev of tick(run, dt)) {
         if (ev.type === 'surge') {
           sfx.surge(); view.counterPulse = now + 900;
-          floater('COUNTER WENT UP!', 640, 196, '#ff5d5d', 32, true);
-          floater('🌊 the tide washed in a new forgery', 640, 240, '#bfeaff', 24, true);
+          floater('COUNTER WENT UP!', 640, 154, '#ff5d5d', 27, true);
+          floater('🌊 the tide washed in a new forgery', 640, 194, '#bfeaff', 22, true);
           for (let i = 0; i < 22; i++) view.particles.push({
             x: Math.random(), y: 1 - run.tide, vx: (Math.random() - 0.5) * 0.05, vy: -Math.random() * 0.04,
             life: 1, size: 4 + Math.random() * 4, color: i % 2 ? '#ffffff' : '#c9a876', panel: -1,
