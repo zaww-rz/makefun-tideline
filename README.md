@@ -19,10 +19,12 @@ Entry for the make.fun bounty
 
 - Compare **ORIGINAL** vs **ALTERED** and click a forgery in either panel — a ring-and-check
   marker lands on **both** panels and the big counter drops.
-- 8 forgeries per scene hide among ~60 harbor objects (houses, boats, lamps, crates,
-  buoys, gulls, signs…), each carrying a readable tag and countable pips.
-- **The tide is the clock.** It rises through both panels; anything it covers gets harder
-  to see, and if it reaches the top the harbor is lost. Higher tide levels rise faster.
+- 8 forgeries per scene hide among ~60 big harbor objects (houses, boats, lamps, crates,
+  buoys, gulls, shop signs…); a harbor octopus watches from the centre gutter, magnifier
+  in tentacle.
+- **The tide is the clock.** Deep water rises through both panels with a foam crest,
+  visibly drowning quay, crates and hulls; anything it covers gets harder to see, and
+  if it reaches the top the harbor is lost. Higher tide levels rise faster.
   The HUD counts the real seconds to full tide (`🌊 TIDE m:ss`, red under 30s).
 - **Surges:** every ~20 seconds the tide washes in a brand-new forgery — *COUNTER WENT UP!*
 - **BANK vs push:** finds build an unbanked streak and a multiplier up to ×8. BANK locks
